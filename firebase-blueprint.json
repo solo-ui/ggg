@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "Client": {
+      "title": "Client",
+      "description": "A customer for the window business",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "city": { "type": "string" },
+        "category": { "type": "string" },
+        "source": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string" }
+      },
+      "required": ["name", "createdBy"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "A window installation project/offer",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "title": { "type": "string" },
+        "clientId": { "type": "string" },
+        "address": { "type": "string" },
+        "date": { "type": "string" },
+        "status": { "type": "string" },
+        "windows": { "type": "array", "items": { "type": "object" } },
+        "kmWins": { "type": "array", "items": { "type": "object" } },
+        "payments": { "type": "array", "items": { "type": "object" } },
+        "invoices": { "type": "array", "items": { "type": "object" } },
+        "extras": { "type": "array", "items": { "type": "object" } },
+        "notes": { "type": "string" },
+        "agreement": { "type": "object" },
+        "payPlan": { "type": "array", "items": { "type": "object" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string" }
+      },
+      "required": ["title", "createdBy"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "A supplier for materials",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "contact": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "viber": { "type": "string" },
+        "type": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdBy": { "type": "string" }
+      },
+      "required": ["name", "createdBy"]
+    },
+    "CatalogItem": {
+      "title": "Catalog Item",
+      "description": "A window type/series in the catalog",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "description": "Window type (e.g., Sliding, Opening)" },
+        "typology": { "type": "string", "description": "Typology code" },
+        "series": { "type": "string", "description": "Series name" },
+        "pricePerSqm": { "type": "number", "description": "Material cost per sqm" },
+        "laborPerSqm": { "type": "number", "description": "Labor cost per sqm" },
+        "createdBy": { "type": "string", "description": "UID of the user who added this item" }
+      },
+      "required": ["type", "series", "createdBy"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Global application settings for the user",
+      "type": "object",
+      "properties": {
+        "company_name": { "type": "string" },
+        "company_phone": { "type": "string" },
+        "company_email": { "type": "string" },
+        "company_address": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/clients/{clientId}": { "schema": "Client", "description": "Clients collection" },
+    "/projects/{projectId}": { "schema": "Project", "description": "Projects collection" },
+    "/catalog/{itemId}": { "schema": "CatalogItem", "description": "Catalog items collection" },
+    "/settings/{userId}": { "schema": "Settings", "description": "User-specific settings" }
+  }
+}

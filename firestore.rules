@@ -1,0 +1,120 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: clients
+    // Fields: name, email, phone, address, createdAt, updatedAt, createdBy
+    //
+    // Collection: projects
+    // Fields: title, clientId, data, createdAt, updatedAt, createdBy
+    //
+    // Collection: catalog
+    // Fields: type, typology, series, pricePerSqm, laborPerSqm, createdBy
+    //
+    // Collection: settings
+    // Fields: company_name, company_phone, company_email, company_address, updatedAt
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.createdBy;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "billpc123@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidClient(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             (!('email' in data) || isValidEmail(data.email)) &&
+             data.createdBy == request.auth.uid;
+    }
+
+    function isValidProject(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() < 200 &&
+             data.createdBy == request.auth.uid;
+    }
+
+    function isValidCatalogItem(data) {
+      return data.type is string && data.series is string &&
+             data.pricePerSqm is number && data.laborPerSqm is number &&
+             data.createdBy == request.auth.uid;
+    }
+
+    function isValidSettings(data) {
+      return (!('company_email' in data) || isValidEmail(data.company_email));
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /clients/{clientId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidClient(request.resource.data);
+      allow update: if isDocOwner() && isValidClient(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidProject(request.resource.data);
+      allow update: if isDocOwner() && isValidProject(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /catalog/{itemId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidCatalogItem(request.resource.data);
+      allow update: if (isDocOwner() || isAdmin()) && isValidCatalogItem(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /suppliers/{supplierId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated();
+      allow update: if isDocOwner() || isAdmin();
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /settings/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId) && isValidSettings(request.resource.data);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId) && (request.resource.data.role == 'user' || isAdmin());
+    }
+  }
+}
